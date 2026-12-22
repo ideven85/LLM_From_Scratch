@@ -24,7 +24,11 @@ from typing import Dict, Any
 
 torch.autograd.set_detect_anomaly(False)
 
-device = torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else "cpu"
+device = (
+    torch.accelerator.current_accelerator().type
+    if torch.accelerator.is_available()
+    else "cpu"
+)
 
 num_workers = min(2, os.cpu_count() or 1)
 
@@ -73,14 +77,18 @@ class AverageMeter:
     def calculate(self) -> float:
         return self.avg
 
+
 import wget
 import os
-if not os.path.exists("input.txt"):
-    wget.download("https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt")
 
-with open('input.txt', 'r') as f:
+if not os.path.exists("input.txt"):
+    wget.download(
+        "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt"
+    )
+
+with open("input.txt", "r") as f:
     raw_text = f.read()
-all_dialogues = raw_text.split('\n\n')
+all_dialogues = raw_text.split("\n\n")
 
 
 def tokenize(s):
@@ -148,7 +156,11 @@ class MyTokenizer:
         # Join the tokens with a space and return the full string
         # ============ ANSWER START ===========
         return " ".join(
-            [self.id_to_token[int(token)] for token in toks if token in self.tok_to_id.values()]
+            [
+                self.id_to_token[int(token)]
+                for token in toks
+                if token in self.tok_to_id.values()
+            ]
         ).rstrip()
 
         # ============ ANSWER END =============
@@ -347,7 +359,11 @@ class LinearMultiAttentionHead(nn.Module):
         B, T, _ = x.shape
 
         # 1. Project inputs and reshape to: (B, num_heads, T, n_hidden)
-        qkv = self.qkv_proj(x).reshape(B, T, self.num_heads, 3 * self.n_hidden).transpose(1, 2)
+        qkv = (
+            self.qkv_proj(x)
+            .reshape(B, T, self.num_heads, 3 * self.n_hidden)
+            .transpose(1, 2)
+        )
         q, k, v = qkv.chunk(3, dim=-1)
 
         # 2. Map queries and keys to non-negative kernel representations
@@ -419,7 +435,11 @@ class LinearMultiAttentionHead(nn.Module):
             context = num / (den + self.eps)
 
         # 3. Concatenate all heads and apply final linear projection W_O
-        context = context.transpose(1, 2).contiguous().view(B, T, self.num_heads * self.n_hidden)
+        context = (
+            context.transpose(1, 2)
+            .contiguous()
+            .view(B, T, self.num_heads * self.n_hidden)
+        )
         output = self.out_proj(context)
 
         return output, present
@@ -445,7 +465,9 @@ class MultiHeadedAttention(nn.Module):
         B, T, _ = x.shape
 
         qkv = (
-            self.qkv_projection(x).reshape(B, T, self.num_heads, 3 * self.n_hidden).transpose(1, 2)
+            self.qkv_projection(x)
+            .reshape(B, T, self.num_heads, 3 * self.n_hidden)
+            .transpose(1, 2)
         )
         q, k, v = qkv.chunk(3, dim=-1)
 
@@ -466,9 +488,15 @@ class MultiHeadedAttention(nn.Module):
 
         is_causal = (attn_mask is None) and (T > 1) and (layer_past is None)
 
-        context = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask, is_causal=is_causal)
+        context = F.scaled_dot_product_attention(
+            q, k, v, attn_mask=attn_mask, is_causal=is_causal
+        )
 
-        context = context.transpose(1, 2).contiguous().view(B, T, self.num_heads * self.n_hidden)
+        context = (
+            context.transpose(1, 2)
+            .contiguous()
+            .view(B, T, self.num_heads * self.n_hidden)
+        )
         output = self.w_o(context)
         return output, present
 
@@ -505,10 +533,15 @@ class AttentionResidual(nn.Module):
 
 
 class Transformer(nn.Module):
-    def __init__(self, dim: int, attn_dim: int, mlp_dim: int, num_heads: int, num_layers: int):
+    def __init__(
+        self, dim: int, attn_dim: int, mlp_dim: int, num_heads: int, num_layers: int
+    ):
         super().__init__()
         self.layers = nn.ModuleList(
-            [AttentionResidual(dim, attn_dim, mlp_dim, num_heads) for _ in range(num_layers)]
+            [
+                AttentionResidual(dim, attn_dim, mlp_dim, num_heads)
+                for _ in range(num_layers)
+            ]
         )
 
     def forward(
@@ -575,7 +608,9 @@ class DialogueGPT(nn.Module):
         # Causal mask across full prompt sequence length
         if layer_past is None and T > 1:
             causal_attn_mask = (
-                torch.tril(torch.ones(T, T, device=input_ids.device)).unsqueeze(0).expand(B, -1, -1)
+                torch.tril(torch.ones(T, T, device=input_ids.device))
+                .unsqueeze(0)
+                .expand(B, -1, -1)
             ) == 1
         else:
             causal_attn_mask = None
@@ -613,7 +648,9 @@ class DialogueLoss(nn.Module):
         super().__init__()
         self.criterion = nn.CrossEntropyLoss(reduction="none")
 
-    def forward(self, logits: torch.Tensor, input_ids: torch.Tensor, inp_mask: torch.Tensor):
+    def forward(
+        self, logits: torch.Tensor, input_ids: torch.Tensor, inp_mask: torch.Tensor
+    ):
         relevant_logits = logits[:, :-1, :].permute(0, 2, 1)  # (B, V, T-1)
         relevant_tokens = input_ids[:, 1:]  # (B, T-1)
         shift_mask = inp_mask[:, 1:].to(logits.dtype)  # (B, T-1)
@@ -622,6 +659,7 @@ class DialogueLoss(nn.Module):
         masked_loss = loss * shift_mask
 
         return torch.sum(masked_loss) / torch.clamp(torch.sum(shift_mask), min=1e-9)
+
 
 def collate_fn(examples: List[torch.Tensor]):
     """
@@ -636,12 +674,16 @@ def collate_fn(examples: List[torch.Tensor]):
     attn_mask = torch.ones(new_input_ids.shape)  # 1s should not be ignored
 
     # causal attention mask
-    attn_mask[new_input_ids == tok.tok_to_id[tok.pad]] = 0  # should be ignored if it is a padded
+    attn_mask[new_input_ids == tok.tok_to_id[tok.pad]] = (
+        0  # should be ignored if it is a padded
+    )
     return {
         "input_ids": new_input_ids,
         "attention_mask": attn_mask,
         "input_mask": attn_mask,
     }
+
+
 # --- Training Execution ---
 def save_checkpoint(
     state: Dict[str, Any],
@@ -705,5 +747,3 @@ def load_checkpoint(
         f"[+] Loaded checkpoint from '{checkpoint_path}' (Resuming at epoch {start_epoch}, prior loss: {loss:.4f})"
     )
     return start_epoch
-
-

@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/LLM_From_Scratch.iml" filepath="$PROJECT_DIR$/.idea/LLM_From_Scratch.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/llm-from-scratch.iml" filepath="$PROJECT_DIR$/.idea/llm-from-scratch.iml" />
     </modules>
   </component>
 </project>

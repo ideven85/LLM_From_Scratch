@@ -1,31 +1,19 @@
 import os
-import gc
-import logging
-from dataclasses import dataclass
-from typing import Optional, Tuple, List
-
 import torch
-import torch.nn as nn
-import torch.nn.functional as F
-import torch.optim as optim
-from torch.utils.data import DataLoader, Dataset
-import tqdm
-import nltk
-import numpy as np
+
+import logging
 
 # --- Environment & Diagnostics Setup ---
 # Disable anomaly detection for standard training runs
 
-import torchmetrics
-from torchmetrics import MeanMetric
-from torchmetrics.classification import MulticlassAccuracy
-from torchmetrics.text import Perplexity
-from typing import Dict, Any
-from torch.utils.data import DataLoader, Subset
-import torch.nn.functional as F
+
 torch.autograd.set_detect_anomaly(False)
 
-device = torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else "cpu"
+device = (
+    torch.accelerator.current_accelerator().type
+    if torch.accelerator.is_available()
+    else "cpu"
+)
 
 num_workers = min(2, os.cpu_count() or 1)
 
@@ -50,6 +38,8 @@ if not os.path.exists("shakespeare.txt"):
 CHECKPOINT_DIR = "checkpoints"
 RESUME_CHECKPOINT = os.path.join(CHECKPOINT_DIR, "last_checkpoint.pt")
 pad_id = tok.tok_to_id[tok.pad]
+
+
 class DialogueDataset:
     def __init__(self, tokenizer: MyTokenizer, lines: List[str], max_N: int):
         # tokenizer    an instance of MyTokenizer
@@ -74,8 +64,10 @@ class DialogueDataset:
     # def __getitems__(self,indices:int):
     #     return [self.__getitem__(idx) for idx in indices]
 
+
 BATCH_SIZE = 64
 BUFFER_SIZE = 8
+
 
 def main():
     ds = DialogueDataset(tok, all_dialogues, max_N=200)
@@ -94,7 +86,9 @@ def main():
 
     NUM_EPOCHS = 80
 
-    optimizer = optim.AdamW(model.parameters(), lr=0.0001, weight_decay=0)  # implement in homework
+    optimizer = optim.AdamW(
+        model.parameters(), lr=0.0001, weight_decay=0
+    )  # implement in homework
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=NUM_EPOCHS)
 
     # Ensure optimizer starts completely clean before the epoch loop begins
@@ -151,5 +145,6 @@ def main():
             f"Train Epoch: {epoch}, Loss: {loss_meter.calculate():0.4f}, LR: {scheduler.get_last_lr()[0]}"
         )
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()
