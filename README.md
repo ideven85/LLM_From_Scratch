@@ -1,2 +1,9 @@
 # LLM_From_Scratch
-LLM using transformers in linear time to generate text
+
+
+## How to run
+
+```bash
+python scaffold.py
+```
+
